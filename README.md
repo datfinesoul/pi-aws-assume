@@ -405,8 +405,6 @@ Without this variable, installed-Pi tests are skipped. Interactive integration t
 
 Authentication tests use fake Granted executables and credentials in temporary directories. They make no model requests and use no real AWS credentials or role assumptions. Live Granted authentication remains a user-run smoke test. The prototype used Granted 0.38.0 during development.
 
-Each feature branch that triggers CI gets one version update relative to its base. Keep that version unchanged throughout the branch. Record subsequent user-visible changes under the same matching `## [<version>] - <date>` changelog heading. Do not increment the patch version for each edit, fix, or conversation turn. CI requires the branch version to exceed its base version. Pull requests that change only Markdown skipped by CI are exempt. After merge and successful CI, the Release workflow tags the tested commit `v<version>`. Merges that do not change the version are not tagged.
-
 See [CONTRIBUTING.md](CONTRIBUTING.md) for development and pull-request guidance.
 
 ## License
