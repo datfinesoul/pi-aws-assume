@@ -6,6 +6,12 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.4.3] - 2026-12-02
+
+### Added
+
+- Agent guidance directs configuration changes to the installed README and preserves existing approval requirements.
+
 ## [0.4.2] - 2026-12-01
 
 ### Changed

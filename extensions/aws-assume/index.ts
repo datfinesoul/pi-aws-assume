@@ -66,6 +66,8 @@ function statusSummary(current: RoleSession) {
     approvedProfiles: status.approvedProfiles.slice(0, 100), totalApprovedProfiles: status.approvedProfiles.length };
 }
 
+import { registerConfigurationGuidance } from "../../src/configuration-guidance.ts";
+
 export default function assumeExtension(pi: ExtensionAPI) {
   let session: RoleSession | undefined;
   let guards: ReturnType<typeof createGuards> | undefined;
@@ -368,6 +370,8 @@ export default function assumeExtension(pi: ExtensionAPI) {
     announced = state;
     return { message: { customType: "assume-context", display: false, content: `AWS context: ${state} ${SAFETY_GUIDANCE}` } };
   });
+
+  registerConfigurationGuidance(pi, import.meta.url);
 
   pi.registerCommand("assume", {
     description: "Select a matching AWS profile, or use list [offset]/status/cancel/clear. Cancel preserves the active role. No profile editing.",
