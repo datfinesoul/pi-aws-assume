@@ -9,17 +9,55 @@ on:
       - "!**/*.md"
       - "extensions/**/*.md"
   pull_request:
-    paths:
-      - "**"
-      - "!**/*.md"
-      - "extensions/**/*.md"
   workflow_dispatch:
 
 permissions:
   contents: read
 
 jobs:
+  changes:
+    name: Classify changes
+    runs-on: ubuntu-24.04
+    outputs:
+      code: ${{ steps.diff.outputs.code }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - id: diff
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          set -euo pipefail
+          code=true
+          if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
+            code=$(git diff --name-only -z "$BASE_SHA" HEAD | python3 -c 'import sys; paths=sys.stdin.buffer.read().split(b"\0"); print(str(any(p and (not p.endswith(b".md") or p.startswith(b"extensions/")) for p in paths)).lower())')
+          fi
+          echo "code=$code" >> "$GITHUB_OUTPUT"
+
+  gate:
+    name: CI gate
+    if: always()
+    needs: [changes, test, version]
+    runs-on: ubuntu-24.04
+    steps:
+      - env:
+          CLASSIFY: ${{ needs.changes.result }}
+          CODE: ${{ needs.changes.outputs.code }}
+          TEST: ${{ needs.test.result }}
+          VERSION: ${{ needs.version.result }}
+        run: |
+          test "$CLASSIFY" = success
+          if [ "$CODE" = false ]; then
+            test "$TEST" = skipped && test "$VERSION" = skipped
+          else
+            test "$TEST" = success
+            if [ "$GITHUB_EVENT_NAME" = pull_request ]; then test "$VERSION" = success; fi
+          fi
+
   test:
+    needs: changes
+    if: needs.changes.outputs.code == 'true'
     name: Node.js ${{ matrix.node-version }} (${{ matrix.package-manager }})
     runs-on: ubuntu-24.04
     strategy:
@@ -51,8 +89,9 @@ jobs:
 
   version:
     name: Version bump
-    # CI's path filters already skip pull requests that change only passive Markdown.
-    if: github.event_name == 'pull_request'
+    # Passive Markdown changes need only the always-running gate.
+    needs: changes
+    if: github.event_name == 'pull_request' && needs.changes.outputs.code == 'true'
     runs-on: ubuntu-24.04
     steps:
       - name: Check out repository
