@@ -247,7 +247,9 @@ for (const [label, options] of [["missing", { writePolicy: false }], ["empty", {
     assert.match(reminder, /aws_bash is not provided/);
     assert.deepEqual(await env.emit("tool_call", { toolName: "bash", input: { command: "aws s3 ls" } }), [undefined]);
     assert.doesNotMatch(reminder, /assume: /);
-    assert.deepEqual(await env.emit("before_agent_start"), [undefined]);
+    const repeatedStart = await env.emit("before_agent_start");
+    assert.equal(repeatedStart[0], undefined);
+    assert.match(repeatedStart[1].systemPrompt, /read its installed README/);
     for (const action of ["list", "clear", "cancel"]) await assert.rejects(env.call(action), /no effective AWS Assume rules/);
     await assert.rejects(env.shell("echo must-not-run"), /no effective AWS Assume rules/);
     for (const input of ["", "   "]) {
@@ -434,7 +436,9 @@ for (const args of ["use test-a", ""]) {
     for (let i = 0; i < 2; i++) assert.equal((await env.shell(command)).content[0].text.trim(), "true");
     assert.equal(env.count(), 1, "direct execution must reuse the active credentials");
     assert.equal(env.prompts(), 0, "direct execution must not request profile approval");
-    assert.deepEqual(await env.emit("before_agent_start"), [undefined]);
+    const repeatedStart = await env.emit("before_agent_start");
+    assert.equal(repeatedStart[0], undefined);
+    assert.match(repeatedStart[1].systemPrompt, /read its installed README/);
     await env.call("clear");
     assert.match((await env.emit("before_agent_start"))[0].message.content, /active \/assume profile is none/);
     await assert.rejects(env.shell(command), /No AWS profile is active/);
